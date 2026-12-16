@@ -204,6 +204,14 @@ class VaClient : public Component {
   // cross-task read the pre-split current_state_ had).
   VaCore core_;
 
+  // millis() until which on_mic_data_ drops frames: a follow-up window opens
+  // the mic right after the chime, and on the Atom (mic restarted on the shared
+  // bus) the stream starts at full scale and decays over ~200 ms, which server
+  // VAD can take for speech. The loudest part is dropped. Written on the main
+  // loop, read on the mic task — an aligned 32-bit load, the same benign
+  // cross-task read as is_mic_streaming().
+  volatile uint32_t mic_settle_until_ms_{0};
+
   std::vector<OnPhaseTrigger *> phase_triggers_;
   std::vector<OnRepeatedFailureTrigger *> repeated_failure_triggers_;
   std::vector<OnFollowupOpenedTrigger *> followup_opened_triggers_;
@@ -263,6 +271,8 @@ class VaClient : public Component {
   // doesn't dry it out → audible crackle. Re-armed whenever the ring drains to
   // empty (reply start AND post-underflow). 0 would disable it.
   static constexpr uint32_t kPlaybackPrebufferMs = 150;
+  // Mic frames dropped after a follow-up window opens (see mic_settle_until_ms_).
+  static constexpr uint32_t kFollowupMicSettleMs = 100;
   // ms→bytes at the incoming PCM rate (mono 16-bit), folded at compile time so
   // the loop() priming gate doesn't redo the multiply every tick.
   static constexpr size_t kPlaybackPrebufferBytes =
