@@ -41,6 +41,7 @@
 #include "bus_arbiter.h"
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -155,7 +156,7 @@ class VaClient : public Component {
 
  protected:
   void connect_();
-  void on_mic_data_(const std::vector<uint8_t> &samples);
+  void on_mic_data_(std::span<const uint8_t> samples);
   void handle_binary_(const uint8_t *data, size_t len);
   // Feed the PSRAM ring into the speaker chain (silence-prime + prebuffer
   // gates included). Early-returns while a priming gate holds — split out of
