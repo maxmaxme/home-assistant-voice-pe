@@ -742,6 +742,8 @@ void VaClient::on_mic_data_(std::span<const uint8_t> samples) {
   // read the pre-split current_state_ check was.
   if (!this->core_.is_mic_streaming())
     return;
+  if ((int32_t) (millis() - this->mic_settle_until_ms_) < 0)
+    return;
   const int16_t *send_data;
   size_t send_samples;
 
@@ -862,6 +864,8 @@ void VaClient::commit_followup_mic() {
   this->run_core_([now = millis()](VaCore &core, Actions &out) {
     core.commit_followup_mic(now, out);
   });
+  if (this->core_.is_mic_streaming())
+    this->mic_settle_until_ms_ = millis() + kFollowupMicSettleMs;
 }
 
 void VaClient::flush_audio_queue() {

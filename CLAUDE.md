@@ -125,6 +125,8 @@ Two flavours, selected by the `chime` flag (the firmware only ever reads the `ms
 - `chime:false` (ambient) — the after-every-reply window. Opens silently.
 - `chime:true` — the model explicitly asked a question (its `request_follow_up` tool); fires independently of the ambient window and (if the admin left the chime on) yaml plays the chime via `on_followup_opened`, then `commit_followup_mic()` opens the mic.
 
+When `commit_followup_mic()` opens the mic, the shell drops the first `kFollowupMicSettleMs` (100 ms) of mic frames: on the Atom the mic restarts after the chime and its first ~40 ms sit at full scale, decaying over ~200 ms — server VAD took that step for speech and answered an empty turn (measured from a capture of the uplink, 2026-12-16).
+
 Firmware side: the `follow_up` handler latches `ms`/`chime` into `server_follow_up_ms_` (clamped to `kMaxFollowupMs`) / `server_follow_up_chime_`; the subsequent idle routes through WaitingDrain → `finish_drain_`, which consumes them once the reply has played out.
 
 ## Building / flashing
