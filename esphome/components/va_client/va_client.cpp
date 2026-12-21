@@ -792,12 +792,13 @@ void VaClient::on_mic_data_(std::span<const uint8_t> samples) {
   }
 
   auto handle = static_cast<esp_websocket_client_handle_t>(this->ws_handle_);
-  // 10ms timeout (~portTICK_PERIOD_MS): if WS task is briefly busy we wait
-  // a tick rather than dropping the frame and spamming "Could not lock"
-  // errors. If we're swamped, we accept dropping rather than blocking mic.
+  // The timeout covers the client lock AND the socket write, and a write that
+  // times out makes esp_websocket_client abort the whole connection, losing the
+  // turn. So ride out a short Wi-Fi stall: past the mic's ~64 ms of DMA buffers
+  // it costs a few tens of ms of audio, not the session.
   esp_websocket_client_send_bin(handle, reinterpret_cast<const char *>(send_data),
                                 static_cast<int>(send_samples * sizeof(int16_t)),
-                                10 / portTICK_PERIOD_MS);
+                                pdMS_TO_TICKS(100));
 }
 
 // ---- YAML-callable actions (main loop) ------------------------------------------
